@@ -78,10 +78,7 @@ void main() {
       await screenshot.setLastModified(DateTime(2026, 8, 3, 4, 5, 6));
 
       final result = await HytaleSource(
-        sourcePaths: const SourcePathResolver(
-          userHomeDirectory: '/unused',
-          allowEnvironmentHome: false,
-        ),
+        sourcePaths: _TestHytalePaths(source.path),
         coverLoader: () async => const [],
       ).collect(settings(useCustomPath: false));
 
@@ -97,9 +94,10 @@ void main() {
   test(
     'warns when the automatically discovered installation is missing',
     () async {
-      final missing = p.join(source.path, 'missing');
-      final result = await HytaleSource(coverLoader: () async => const [])
-          .collect(settings(useCustomPath: false, sourcePath: missing));
+      final result = await HytaleSource(
+        sourcePaths: _TestHytalePaths(p.join(source.path, 'missing')),
+        coverLoader: () async => const [],
+      ).collect(settings(useCustomPath: false, sourcePath: ''));
 
       expect(result.imported, 0);
       expect(result.skipped, 0);
@@ -109,6 +107,22 @@ void main() {
       );
     },
   );
+
+  test('ignores a leftover custom folder in automatic mode', () async {
+    final custom = Directory(p.join(source.path, 'custom'))..createSync();
+    final automatic = Directory(p.join(source.path, 'automatic'))..createSync();
+    await File(p.join(custom.path, 'custom.png')).writeAsString('custom');
+    final hytale = HytaleSource(
+      sourcePaths: _TestHytalePaths(automatic.path),
+      coverLoader: () async => const [],
+    );
+    final value = settings(useCustomPath: false, sourcePath: custom.path);
+
+    final result = await hytale.collect(value);
+
+    expect(hytale.folderRequirement(value)!.path, automatic.path);
+    expect(result.imported, 0);
+  });
 
   test('loads the packaged Hytale cover asset', () async {
     await HytaleSource().collect(settings(downloadCovers: true));
@@ -131,4 +145,13 @@ void main() {
     expect(result.skipped, 0);
     expect(loadedCover, isFalse);
   });
+}
+
+class _TestHytalePaths extends SourcePathResolver {
+  const _TestHytalePaths(this.path);
+
+  final String path;
+
+  @override
+  String? hytaleScreenshots() => path;
 }

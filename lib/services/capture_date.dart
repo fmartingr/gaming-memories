@@ -13,6 +13,7 @@
 /// - `2025061323152800_s.jpg` — a Nintendo Switch album
 /// - `20231231_082312.png` — Android and several emulators
 /// - `WoWScrnShot_20180721_102457.jpg` — World of Warcraft
+/// - `ffxiv_29122026_110356_852.png` — Final Fantasy XIV, day first
 /// - `Hytale2026-01-21_16-20-12.png` — Hytale
 /// - `2020-11-12_23.48.21.png` — dots for the time
 /// - `Screenshot_2020-12-18_13_49_30_756489.jpg` — underscores, then micros
@@ -29,6 +30,13 @@ library;
 /// 2002, and it needs naming before the general reading gets to it.
 final _warcraftThree = RegExp(
   r'^WC3ScrnShot_(\d{2})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})',
+);
+
+/// Final Fantasy XIV writes day, month, year. The general reading finds no
+/// date there and can then take one from the time: `110624_583` reads as 2011.
+final _finalFantasyFourteen = RegExp(
+  r'^ffxiv_(\d{2})(\d{2})(\d{4})_(\d{2})(\d{2})(\d{2})',
+  caseSensitive: false,
 );
 
 /// A year, month and day. The separator is captured so that the same one has
@@ -68,6 +76,18 @@ DateTime? capturedAtFromName(String fileName) {
     if (date != null) {
       return date;
     }
+  }
+
+  final dayFirst = _finalFantasyFourteen.firstMatch(fileName);
+  if (dayFirst != null) {
+    return _build(
+      year: int.parse(dayFirst.group(3)!),
+      month: int.parse(dayFirst.group(2)!),
+      day: int.parse(dayFirst.group(1)!),
+      hour: int.parse(dayFirst.group(4)!),
+      minute: int.parse(dayFirst.group(5)!),
+      second: int.parse(dayFirst.group(6)!),
+    );
   }
 
   for (final pattern in _datePatterns) {

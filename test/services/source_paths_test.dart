@@ -36,6 +36,90 @@ void main() {
     );
   }, skip: !Platform.isMacOS);
 
+  test('Final Fantasy XIV follows Steam libraries on other drives', () {
+    final home = Directory.systemTemp.createTempSync('gaming-memories-home-');
+    addTearDown(() => home.deleteSync(recursive: true));
+    final steamapps = Directory(
+      p.join(home.path, '.local', 'share', 'Steam', 'steamapps'),
+    )..createSync(recursive: true);
+    File(p.join(steamapps.path, 'libraryfolders.vdf')).writeAsStringSync('''
+"libraryfolders"
+{
+  "0" { "path"  "${p.join(home.path, '.local', 'share', 'Steam')}" }
+  "1" { "path"  "/mnt/games/SteamLibrary" }
+}
+''');
+
+    final paths = SourcePaths.finalFantasyXivScreenshots(
+      operatingSystem: 'linux',
+      userHomeDirectory: home.path,
+    );
+
+    String prefix(String library, String appId) => p.join(
+      library,
+      'steamapps',
+      'compatdata',
+      appId,
+      'pfx',
+      'drive_c',
+      'users',
+      'steamuser',
+      'Documents',
+      'My Games',
+      'FINAL FANTASY XIV - A Realm Reborn',
+      'screenshots',
+    );
+    expect(paths.first, prefix(p.dirname(steamapps.path), '39210'));
+    expect(paths, contains(prefix('/mnt/games/SteamLibrary', '39210')));
+    expect(paths, contains(prefix('/mnt/games/SteamLibrary', '312060')));
+    expect(
+      paths,
+      contains(p.join(home.path, '.xlcore', 'ffxivConfig', 'screenshots')),
+    );
+    expect(paths.toSet(), hasLength(paths.length));
+  }, testOn: '!windows');
+
+  test('Final Fantasy XIV checks Documents and OneDrive on Windows', () {
+    String screenshots(String documents) => p.join(
+      documents,
+      'My Games',
+      'FINAL FANTASY XIV - A Realm Reborn',
+      'screenshots',
+    );
+
+    expect(
+      SourcePaths.finalFantasyXivScreenshots(
+        operatingSystem: 'windows',
+        userHomeDirectory: '/users/alice',
+        oneDriveDirectory: '/users/alice/OneDrive',
+      ),
+      [
+        screenshots(p.join('/users/alice', 'Documents')),
+        screenshots(p.join('/users/alice/OneDrive', 'Documents')),
+      ],
+    );
+  });
+
+  test('Final Fantasy XIV checks the macOS client and XIV on Mac', () {
+    final paths = SourcePaths.finalFantasyXivScreenshots(
+      operatingSystem: 'macos',
+      userHomeDirectory: '/Users/alice',
+    );
+
+    expect(paths, hasLength(3));
+    expect(
+      paths.last,
+      p.join(
+        '/Users/alice',
+        'Library',
+        'Application Support',
+        'XIV on Mac',
+        'ffxivConfig',
+        'screenshots',
+      ),
+    );
+  });
+
   test('Minecraft discovery includes launcher and Flatpak Linux folders', () {
     expect(
       SourcePaths.minecraftScreenshots(

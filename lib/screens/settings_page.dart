@@ -26,6 +26,7 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   late final TextEditingController _outputController;
   final Map<String, TextEditingController> _battleNetControllers = {};
+  late final TextEditingController _finalFantasyXivController;
   late final TextEditingController _guildWars2Controller;
   late final TextEditingController _hytaleController;
   late final TextEditingController _minecraftController;
@@ -62,6 +63,8 @@ class _SettingsPageState extends State<SettingsPage> {
   late bool _diabloEnabled;
   final Map<String, bool> _battleNetUseCustomPath = {};
   final Map<String, bool> _battleNetGameEnabled = {};
+  late bool _finalFantasyXivEnabled;
+  late bool _finalFantasyXivUseCustomPath;
   late bool _guildWars2Enabled;
   late bool _guildWars2UseCustomPath;
   late bool _hytaleEnabled;
@@ -87,6 +90,7 @@ class _SettingsPageState extends State<SettingsPage> {
   String? _outputPathError;
   String? _diabloPathError;
   final Map<String, String?> _battleNetGameErrors = {};
+  String? _finalFantasyXivPathError;
   String? _guildWars2PathError;
   String? _hytalePathError;
   String? _minecraftPathError;
@@ -175,6 +179,9 @@ class _SettingsPageState extends State<SettingsPage> {
       text: widget.controller.settings.outputPath,
     );
     _loadBattleNetGameState(widget.controller.settings);
+    _finalFantasyXivController = TextEditingController(
+      text: widget.controller.settings.finalFantasyXiv.sourcePath,
+    );
     _guildWars2Controller = TextEditingController(
       text: widget.controller.settings.guildWars2.sourcePath,
     );
@@ -248,6 +255,10 @@ class _SettingsPageState extends State<SettingsPage> {
         .map((entry) => _CustomGame(entry.key, entry.value))
         .toList();
     _diabloEnabled = widget.controller.settings.battleNet.enabled;
+    _finalFantasyXivEnabled =
+        widget.controller.settings.finalFantasyXiv.enabled;
+    _finalFantasyXivUseCustomPath =
+        widget.controller.settings.finalFantasyXiv.useCustomPath;
     _guildWars2Enabled = widget.controller.settings.guildWars2.enabled;
     _guildWars2UseCustomPath =
         widget.controller.settings.guildWars2.useCustomPath;
@@ -282,6 +293,7 @@ class _SettingsPageState extends State<SettingsPage> {
     for (final controller in [
       _outputController,
       ..._battleNetControllers.values,
+      _finalFantasyXivController,
       _guildWars2Controller,
       _hytaleController,
       _minecraftController,
@@ -348,6 +360,7 @@ class _SettingsPageState extends State<SettingsPage> {
     for (final controller in _battleNetControllers.values) {
       controller.dispose();
     }
+    _finalFantasyXivController.dispose();
     _guildWars2Controller.dispose();
     _hytaleController.dispose();
     _minecraftController.dispose();
@@ -592,6 +605,110 @@ class _SettingsPageState extends State<SettingsPage> {
                                 SettingsFolderTarget.battleNetGameAutomatic,
                                 initialPath: folder.path,
                                 gameId: folder.game.id,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              if (_settingsTab == 2) const SizedBox(height: 12),
+              if (_settingsTab == 2)
+                FCard(
+                  key: const ValueKey('source-sort-Final Fantasy XIV'),
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _SourceHeader(
+                          headerKey: const ValueKey(
+                            'source-card-final-fantasy-xiv',
+                          ),
+                          switchKey: const ValueKey(
+                            'final-fantasy-xiv-enabled',
+                          ),
+                          name: 'Final Fantasy XIV',
+                          description: 'PC · In-game screenshots',
+                          expanded:
+                              _expandedSource ==
+                              _SettingsSource.finalFantasyXiv,
+                          enabled: _finalFantasyXivEnabled,
+                          error:
+                              _sourceActivationErrors[_SettingsSource
+                                  .finalFantasyXiv],
+                          onTap: () =>
+                              _toggleSource(_SettingsSource.finalFantasyXiv),
+                          onEnabled: (value) => unawaited(
+                            _setSourceEnabled(
+                              _SettingsSource.finalFantasyXiv,
+                              value,
+                            ),
+                          ),
+                        ),
+                        if (_expandedSource ==
+                            _SettingsSource.finalFantasyXiv) ...[
+                          const SizedBox(height: 18),
+                          FCheckbox(
+                            key: const ValueKey(
+                              'final-fantasy-xiv-custom-path',
+                            ),
+                            label: const Text('Use custom folder'),
+                            description: const Text(
+                              'Otherwise, Steam, XIVLauncher, and standard game folders are discovered automatically.',
+                            ),
+                            value: _finalFantasyXivUseCustomPath,
+                            enabled: true,
+                            onChange: (value) => unawaited(
+                              _setCustomPath(
+                                _SettingsSource.finalFantasyXiv,
+                                value,
+                              ),
+                            ),
+                          ),
+                          if (!_finalFantasyXivUseCustomPath &&
+                              !widget.controller.usesPersistentFolderAccess &&
+                              _finalFantasyXivPathError != null) ...[
+                            const SizedBox(height: 8),
+                            _InlinePathError(_finalFantasyXivPathError!),
+                          ],
+                          if (_finalFantasyXivUseCustomPath) ...[
+                            const SizedBox(height: 16),
+                            _DirectoryField(
+                              fieldKey: const ValueKey(
+                                'final-fantasy-xiv-path-field',
+                              ),
+                              controller: _finalFantasyXivController,
+                              label: 'Screenshot folder',
+                              hint: '/path/to/FINAL FANTASY XIV - A Realm Reborn/screenshots',
+                              error: _finalFantasyXivPathError,
+                              readOnly:
+                                  widget.controller.usesPersistentFolderAccess,
+                              buttonLabel: _folderButtonLabel(
+                                FolderGrantIds.finalFantasyXiv,
+                              ),
+                              onBrowse: () => _chooseDirectory(
+                                SettingsFolderTarget.finalFantasyXivCustom,
+                                initialPath: _finalFantasyXivController.text,
+                              ),
+                            ),
+                          ] else if (widget
+                              .controller
+                              .usesPersistentFolderAccess) ...[
+                            const SizedBox(height: 16),
+                            _FolderAccessRow(
+                              buttonKey: const ValueKey(
+                                'final-fantasy-xiv-automatic-folder-access',
+                              ),
+                              sourceName: 'Final Fantasy XIV',
+                              automaticDescription: 'Final Fantasy XIV screenshots are stored in the game’s “screenshots” folder. The macOS dialog will open it; click Allow Access to grant access.',
+                              status: widget.controller.folderAuthorization(
+                                FolderGrantIds.finalFantasyXiv,
+                              ),
+                              error: _finalFantasyXivPathError,
+                              onAllow: () => _chooseAutomaticDirectory(
+                                SettingsFolderTarget.finalFantasyXivAutomatic,
                               ),
                             ),
                           ],
@@ -1772,6 +1889,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final saved = widget.controller.settings;
     _outputController.text = saved.outputPath;
     _loadBattleNetGameState(saved);
+    _finalFantasyXivController.text = saved.finalFantasyXiv.sourcePath;
     _guildWars2Controller.text = saved.guildWars2.sourcePath;
     _hytaleController.text = saved.hytale.sourcePath;
     _minecraftController.text = saved.minecraft.sourcePath;
@@ -1783,6 +1901,8 @@ class _SettingsPageState extends State<SettingsPage> {
     _suppressAutosave = false;
     setState(() {
       _diabloEnabled = saved.battleNet.enabled;
+      _finalFantasyXivEnabled = saved.finalFantasyXiv.enabled;
+      _finalFantasyXivUseCustomPath = saved.finalFantasyXiv.useCustomPath;
       _guildWars2Enabled = saved.guildWars2.enabled;
       _guildWars2UseCustomPath = saved.guildWars2.useCustomPath;
       _hytaleEnabled = saved.hytale.enabled;
@@ -1919,6 +2039,10 @@ class _SettingsPageState extends State<SettingsPage> {
     final target = switch ((source, _usesCustomPath(source))) {
       // Battle.net folders are chosen per game, from the game's own row.
       (_SettingsSource.battleNet, _) => null,
+      (_SettingsSource.finalFantasyXiv, true) =>
+        SettingsFolderTarget.finalFantasyXivCustom,
+      (_SettingsSource.finalFantasyXiv, false) =>
+        SettingsFolderTarget.finalFantasyXivAutomatic,
       (_SettingsSource.guildWars2, true) =>
         SettingsFolderTarget.guildWars2Custom,
       (_SettingsSource.hytale, true) => SettingsFolderTarget.hytaleCustom,
@@ -1991,6 +2115,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   bool _sourceEnabled(_SettingsSource source) => switch (source) {
     _SettingsSource.battleNet => _diabloEnabled,
+    _SettingsSource.finalFantasyXiv => _finalFantasyXivEnabled,
     _SettingsSource.guildWars2 => _guildWars2Enabled,
     _SettingsSource.hytale => _hytaleEnabled,
     _SettingsSource.minecraft => _minecraftEnabled,
@@ -2003,6 +2128,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   String _sourceName(_SettingsSource source) => switch (source) {
     _SettingsSource.battleNet => 'Battle.net',
+    _SettingsSource.finalFantasyXiv => 'Final Fantasy XIV',
     _SettingsSource.guildWars2 => 'Guild Wars 2',
     _SettingsSource.hytale => 'Hytale',
     _SettingsSource.minecraft => 'Minecraft',
@@ -2019,6 +2145,9 @@ class _SettingsPageState extends State<SettingsPage> {
     SettingsFolderTarget.library => null,
     SettingsFolderTarget.battleNetGameCustom ||
     SettingsFolderTarget.battleNetGameAutomatic => _SettingsSource.battleNet,
+    SettingsFolderTarget.finalFantasyXivCustom ||
+    SettingsFolderTarget.finalFantasyXivAutomatic =>
+      _SettingsSource.finalFantasyXiv,
     SettingsFolderTarget.guildWars2Custom => _SettingsSource.guildWars2,
     SettingsFolderTarget.hytaleCustom ||
     SettingsFolderTarget.hytaleAutomatic => _SettingsSource.hytale,
@@ -2040,6 +2169,9 @@ class _SettingsPageState extends State<SettingsPage> {
   ) => switch (source) {
     _SettingsSource.battleNet => settings.copyWith(
       battleNet: settings.battleNet.copyWith(enabled: enabled),
+    ),
+    _SettingsSource.finalFantasyXiv => settings.copyWith(
+      finalFantasyXiv: settings.finalFantasyXiv.copyWith(enabled: enabled),
     ),
     _SettingsSource.guildWars2 => settings.copyWith(
       guildWars2: settings.guildWars2.copyWith(enabled: enabled),
@@ -2069,6 +2201,9 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<void> _setCustomPath(_SettingsSource source, bool value) async {
     if (!widget.controller.usesPersistentFolderAccess) {
+      if (!value) {
+        _forgetDefaultFolder(source);
+      }
       setState(() {
         _setUseCustomPathValue(source, value);
         if (!value) {
@@ -2082,6 +2217,8 @@ class _SettingsPageState extends State<SettingsPage> {
     final target = value
         ? switch (source) {
             _SettingsSource.battleNet => null,
+            _SettingsSource.finalFantasyXiv =>
+              SettingsFolderTarget.finalFantasyXivCustom,
             _SettingsSource.guildWars2 => SettingsFolderTarget.guildWars2Custom,
             _SettingsSource.hytale => SettingsFolderTarget.hytaleCustom,
             _SettingsSource.minecraft => SettingsFolderTarget.minecraftCustom,
@@ -2097,6 +2234,8 @@ class _SettingsPageState extends State<SettingsPage> {
           }
         : switch (source) {
             _SettingsSource.battleNet => null,
+            _SettingsSource.finalFantasyXiv =>
+              SettingsFolderTarget.finalFantasyXivAutomatic,
             _SettingsSource.hytale => SettingsFolderTarget.hytaleAutomatic,
             _SettingsSource.minecraft =>
               SettingsFolderTarget.minecraftAutomatic,
@@ -2119,6 +2258,35 @@ class _SettingsPageState extends State<SettingsPage> {
     _scheduleAutosave(immediate: true);
   }
 
+  /// Without a folder grant, a default folder in the custom field is a custom
+  /// choice. Automatic discovery reads a stored default as a grant and skips
+  /// the other folders.
+  void _forgetDefaultFolder(_SettingsSource source) {
+    final (target, controller) = switch (source) {
+      _SettingsSource.finalFantasyXiv => (
+        SettingsFolderTarget.finalFantasyXivAutomatic,
+        _finalFantasyXivController,
+      ),
+      _SettingsSource.hytale => (
+        SettingsFolderTarget.hytaleAutomatic,
+        _hytaleController,
+      ),
+      _SettingsSource.minecraft => (
+        SettingsFolderTarget.minecraftAutomatic,
+        _minecraftController,
+      ),
+      _SettingsSource.steam => (
+        SettingsFolderTarget.steamAutomatic,
+        _steamPathController,
+      ),
+      _ => (null, null),
+    };
+    if (target != null &&
+        widget.controller.isDefaultFolder(target, controller!.text)) {
+      controller.clear();
+    }
+  }
+
   Future<void> _flushPendingChanges() async {
     _saveTimer?.cancel();
     _saveTimer = null;
@@ -2136,6 +2304,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   bool _usesCustomPath(_SettingsSource source) => switch (source) {
     _SettingsSource.battleNet => false,
+    _SettingsSource.finalFantasyXiv => _finalFantasyXivUseCustomPath,
     _SettingsSource.guildWars2 => _guildWars2UseCustomPath,
     _SettingsSource.hytale => _hytaleUseCustomPath,
     _SettingsSource.minecraft => _minecraftUseCustomPath,
@@ -2148,6 +2317,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   String _sourcePath(_SettingsSource source) => switch (source) {
     _SettingsSource.battleNet => '',
+    _SettingsSource.finalFantasyXiv => _finalFantasyXivController.text,
     _SettingsSource.guildWars2 => _guildWars2Controller.text,
     _SettingsSource.hytale => _hytaleController.text,
     _SettingsSource.minecraft => _minecraftController.text,
@@ -2161,6 +2331,7 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _sourceAccessReady(_SettingsSource source) {
     final id = switch (source) {
       _SettingsSource.battleNet => FolderGrantIds.battleNet,
+      _SettingsSource.finalFantasyXiv => FolderGrantIds.finalFantasyXiv,
       _SettingsSource.guildWars2 => FolderGrantIds.guildWars2,
       _SettingsSource.hytale => FolderGrantIds.hytale,
       _SettingsSource.minecraft => FolderGrantIds.minecraft,
@@ -2177,6 +2348,9 @@ class _SettingsPageState extends State<SettingsPage> {
     switch (source) {
       case _SettingsSource.battleNet:
         _diabloEnabled = value;
+        break;
+      case _SettingsSource.finalFantasyXiv:
+        _finalFantasyXivEnabled = value;
         break;
       case _SettingsSource.guildWars2:
         _guildWars2Enabled = value;
@@ -2210,6 +2384,9 @@ class _SettingsPageState extends State<SettingsPage> {
       case _SettingsSource.battleNet:
         // Battle.net has no source-level custom folder; each game has one.
         break;
+      case _SettingsSource.finalFantasyXiv:
+        _finalFantasyXivUseCustomPath = value;
+        break;
       case _SettingsSource.guildWars2:
         _guildWars2UseCustomPath = value;
         break;
@@ -2238,6 +2415,9 @@ class _SettingsPageState extends State<SettingsPage> {
     switch (source) {
       case _SettingsSource.battleNet:
         _diabloPathError = value;
+        break;
+      case _SettingsSource.finalFantasyXiv:
+        _finalFantasyXivPathError = value;
         break;
       case _SettingsSource.guildWars2:
         _guildWars2PathError = value;
@@ -2274,6 +2454,10 @@ class _SettingsPageState extends State<SettingsPage> {
       case SettingsFolderTarget.battleNetGameCustom:
       case SettingsFolderTarget.battleNetGameAutomatic:
         _diabloPathError = value;
+        break;
+      case SettingsFolderTarget.finalFantasyXivCustom:
+      case SettingsFolderTarget.finalFantasyXivAutomatic:
+        _finalFantasyXivPathError = value;
         break;
       case SettingsFolderTarget.guildWars2Custom:
         _guildWars2PathError = value;
@@ -2317,6 +2501,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   bool _isAutomaticTarget(SettingsFolderTarget target) {
     return target == SettingsFolderTarget.battleNetGameAutomatic ||
+        target == SettingsFolderTarget.finalFantasyXivAutomatic ||
         target == SettingsFolderTarget.hytaleAutomatic ||
         target == SettingsFolderTarget.minecraftAutomatic ||
         target == SettingsFolderTarget.steamAutomatic;
@@ -2325,6 +2510,7 @@ class _SettingsPageState extends State<SettingsPage> {
   String _automaticSourceName(SettingsFolderTarget target) {
     return switch (target) {
       SettingsFolderTarget.battleNetGameAutomatic => 'Battle.net',
+      SettingsFolderTarget.finalFantasyXivAutomatic => 'Final Fantasy XIV',
       SettingsFolderTarget.hytaleAutomatic => 'Hytale',
       SettingsFolderTarget.minecraftAutomatic => 'Minecraft',
       SettingsFolderTarget.steamAutomatic => 'Steam',
@@ -2504,6 +2690,11 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
         },
       ),
+      finalFantasyXiv: SourceSettings(
+        enabled: _finalFantasyXivEnabled,
+        useCustomPath: _finalFantasyXivUseCustomPath,
+        sourcePath: _finalFantasyXivController.text.trim(),
+      ),
       guildWars2: SourceSettings(
         enabled: _guildWars2Enabled,
         useCustomPath: _guildWars2UseCustomPath,
@@ -2611,6 +2802,8 @@ class _SettingsPageState extends State<SettingsPage> {
     final sourceErrors = <String, String>{
       if (draft.battleNet.enabled && errors.battleNet != null)
         'Battle.net': errors.battleNet!,
+      if (draft.finalFantasyXiv.enabled && errors.finalFantasyXiv != null)
+        'Final Fantasy XIV': errors.finalFantasyXiv!,
       if (draft.guildWars2.enabled && errors.guildWars2 != null)
         'Guild Wars 2': errors.guildWars2!,
       if (draft.hytale.enabled && errors.hytale != null)
@@ -2633,6 +2826,11 @@ class _SettingsPageState extends State<SettingsPage> {
           : saved.outputPath,
       themeMode: draft.themeMode,
       battleNet: _safeBattleNet(draft.battleNet, saved.battleNet),
+      finalFantasyXiv: errors.finalFantasyXiv == null
+          ? draft.finalFantasyXiv
+          : saved.finalFantasyXiv.copyWith(
+              enabled: draft.finalFantasyXiv.enabled,
+            ),
       guildWars2: errors.guildWars2 == null
           ? draft.guildWars2
           : saved.guildWars2.copyWith(enabled: draft.guildWars2.enabled),
@@ -2710,6 +2908,7 @@ class _SettingsPageState extends State<SettingsPage> {
       final validationErrors = widget.controller.sourceValidationErrors;
       setState(() {
         _diabloEnabled = saved.battleNet.enabled;
+        _finalFantasyXivEnabled = saved.finalFantasyXiv.enabled;
         _guildWars2Enabled = saved.guildWars2.enabled;
         _hytaleEnabled = saved.hytale.enabled;
         _minecraftEnabled = saved.minecraft.enabled;
@@ -2828,6 +3027,22 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
             )
           : Future.value(),
+      draft.finalFantasyXiv.useCustomPath
+          ? _directoryError(
+              draft.finalFantasyXiv.sourcePath,
+              label: 'Final Fantasy XIV screenshot folder',
+              grantId: FolderGrantIds.finalFantasyXiv,
+            )
+          : draft.finalFantasyXiv.enabled &&
+                widget.controller.usesPersistentFolderAccess
+          ? Future.value(
+              _folderAuthorizationError(
+                FolderGrantIds.finalFantasyXiv,
+                label: 'Final Fantasy XIV screenshot folder',
+                needsAuthorizationMessage: 'Final Fantasy XIV screenshots are stored in the game’s “screenshots” folder. Click Allow Access to grant access to that folder.',
+              ),
+            )
+          : Future.value(),
     ]);
 
     return _PathErrors(
@@ -2841,6 +3056,7 @@ class _SettingsPageState extends State<SettingsPage> {
       playStation4: results[7],
       playStation5: results[8],
       steam: results[9],
+      finalFantasyXiv: results[10],
     );
   }
 
@@ -2967,6 +3183,7 @@ class _SettingsPageState extends State<SettingsPage> {
     setState(() {
       _outputPathError = errors.outputPath;
       _diabloPathError = errors.battleNet;
+      _finalFantasyXivPathError = errors.finalFantasyXiv;
       _guildWars2PathError = errors.guildWars2;
       _hytalePathError = errors.hytale;
       _minecraftPathError = errors.minecraft;
@@ -3065,6 +3282,7 @@ class _PathErrors {
   const _PathErrors({
     required this.outputPath,
     required this.battleNet,
+    required this.finalFantasyXiv,
     required this.guildWars2,
     required this.hytale,
     required this.minecraft,
@@ -3077,6 +3295,7 @@ class _PathErrors {
 
   final String? outputPath;
   final String? battleNet;
+  final String? finalFantasyXiv;
   final String? guildWars2;
   final String? hytale;
   final String? minecraft;
@@ -3088,6 +3307,7 @@ class _PathErrors {
 
   String? forSource(_SettingsSource source) => switch (source) {
     _SettingsSource.battleNet => battleNet,
+    _SettingsSource.finalFantasyXiv => finalFantasyXiv,
     _SettingsSource.guildWars2 => guildWars2,
     _SettingsSource.hytale => hytale,
     _SettingsSource.minecraft => minecraft,
@@ -3101,6 +3321,7 @@ class _PathErrors {
 
 enum _SettingsSource {
   battleNet,
+  finalFantasyXiv,
   guildWars2,
   hytale,
   minecraft,

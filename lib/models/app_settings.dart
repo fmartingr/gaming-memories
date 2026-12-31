@@ -635,6 +635,7 @@ class AppSettings {
   const AppSettings({
     required this.outputPath,
     this.battleNet = const BattleNetSettings.disabled(),
+    this.finalFantasyXiv = const SourceSettings.disabled(),
     this.guildWars2 = const SourceSettings.disabled(),
     this.hytale = const SourceSettings.disabled(),
     this.minecraft = const SourceSettings.disabled(),
@@ -651,6 +652,7 @@ class AppSettings {
   const AppSettings.defaults()
     : outputPath = '',
       battleNet = const BattleNetSettings.disabled(),
+      finalFantasyXiv = const SourceSettings.disabled(),
       guildWars2 = const SourceSettings.disabled(),
       hytale = const SourceSettings.disabled(),
       minecraft = const SourceSettings.disabled(),
@@ -665,6 +667,7 @@ class AppSettings {
 
   final String outputPath;
   final BattleNetSettings battleNet;
+  final SourceSettings finalFantasyXiv;
   final SourceSettings guildWars2;
   final SourceSettings hytale;
   final SourceSettings minecraft;
@@ -680,6 +683,7 @@ class AppSettings {
   AppSettings copyWith({
     String? outputPath,
     BattleNetSettings? battleNet,
+    SourceSettings? finalFantasyXiv,
     SourceSettings? guildWars2,
     SourceSettings? hytale,
     SourceSettings? minecraft,
@@ -695,6 +699,7 @@ class AppSettings {
     return AppSettings(
       outputPath: outputPath ?? this.outputPath,
       battleNet: battleNet ?? this.battleNet,
+      finalFantasyXiv: finalFantasyXiv ?? this.finalFantasyXiv,
       guildWars2: guildWars2 ?? this.guildWars2,
       hytale: hytale ?? this.hytale,
       minecraft: minecraft ?? this.minecraft,
@@ -711,6 +716,7 @@ class AppSettings {
 
   factory AppSettings.fromJson(Map<String, Object?> json) {
     final battleNetJson = json['battleNet'] ?? json['diabloIV'];
+    final finalFantasyXivJson = json['finalFantasyXiv'];
     final guildWars2Json = json['guildWars2'];
     final hytaleJson = json['hytale'];
     final minecraftJson = json['minecraft'];
@@ -745,6 +751,9 @@ class AppSettings {
           : battleNetJson.containsKey('games')
           ? BattleNetSettings.fromJson(battleNetJson)
           : BattleNetSettings.fromLegacyJson(battleNetJson),
+      finalFantasyXiv: finalFantasyXivJson is Map<String, Object?>
+          ? SourceSettings.fromJson(finalFantasyXivJson)
+          : const SourceSettings.disabled(),
       guildWars2: guildWars2Json is Map<String, Object?>
           ? SourceSettings.fromJson(guildWars2Json)
           : const SourceSettings.disabled(),
@@ -778,10 +787,11 @@ class AppSettings {
   }
 
   Map<String, Object?> toJson() => {
-    'version': 14,
+    'version': 15,
     'outputPath': outputPath,
     'themeMode': themeMode.name,
     'battleNet': battleNet.toJson(),
+    'finalFantasyXiv': finalFantasyXiv.toJson(),
     'guildWars2': guildWars2.toJson(),
     'hytale': hytale.toJson(),
     'minecraft': minecraft.toJson(),

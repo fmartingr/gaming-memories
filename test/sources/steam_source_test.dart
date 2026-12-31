@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gaming_memories/models/app_settings.dart';
+import 'package:gaming_memories/services/source_paths.dart';
 import 'package:gaming_memories/services/steam_client.dart';
 import 'package:gaming_memories/sources/steam_source.dart';
 import 'package:path/path.dart' as p;
@@ -167,9 +168,34 @@ void main() {
       ),
     );
 
-    final result = await SteamSource(api: api).collect(automatic);
+    final result = await SteamSource(
+      api: api,
+      sourcePaths: _TestSteamPaths([
+        p.join(steam.path, 'missing'),
+        p.join(steam.path, 'userdata'),
+      ]),
+    ).collect(automatic);
 
     expect(result.imported, 1);
+  });
+
+  test('ignores a leftover custom folder in automatic mode', () async {
+    await addLocalScreenshot('10', 'local');
+    final automatic = p.join(steam.path, 'automatic', 'userdata');
+    await Directory(automatic).create(recursive: true);
+    final source = SteamSource(
+      api: api,
+      sourcePaths: _TestSteamPaths([automatic]),
+    );
+    final value = settings();
+    final leftover = value.copyWith(
+      steam: value.steam.copyWith(useCustomPath: false),
+    );
+
+    final result = await source.collect(leftover);
+
+    expect(source.folderRequirement(leftover)!.path, automatic);
+    expect(result.imported, 0);
   });
 
   test('uses custom names and ignores configured app IDs', () async {
@@ -303,4 +329,13 @@ class _FakeSteamApi implements SteamApi {
     String userId,
     String apiKey,
   ) async => published;
+}
+
+class _TestSteamPaths extends SourcePathResolver {
+  const _TestSteamPaths(this.paths);
+
+  final List<String> paths;
+
+  @override
+  List<String> steamUserdataCandidates() => paths;
 }

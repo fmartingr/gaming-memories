@@ -188,6 +188,7 @@ void main() {
     expect(find.byKey(const ValueKey('battle-net-custom-path')), findsNothing);
     final sourceNames = [
       'Battle.net',
+      'Final Fantasy XIV',
       'Guild Wars 2',
       'Hytale',
       'Minecraft',
@@ -214,6 +215,7 @@ void main() {
       'nintendo-switch-2': 'nintendo-switch-2-enabled',
       'minecraft': 'minecraft-enabled',
       'guild-wars-2': 'guild-wars-2-enabled',
+      'final-fantasy-xiv': 'final-fantasy-xiv-enabled',
       'steam': 'steam-api-key-help',
     }.entries) {
       await _openSettingsTab(tester, entry.key);
@@ -2044,6 +2046,99 @@ void main() {
 
     expect(controller.settings.minecraft.enabled, isFalse);
     expect(store.saved?.minecraft.enabled, isFalse);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 200));
+  });
+
+  testWidgets('saves a custom Final Fantasy XIV folder', (tester) async {
+    final directory = Directory.systemTemp.createTempSync('gaming-memories-');
+    addTearDown(() => directory.deleteSync(recursive: true));
+    final store = _MemoryConfigStore();
+    final controller =
+        LibraryController(
+            configStore: store,
+            scanner: const LibraryScanner(),
+            sources: const [],
+          )
+          ..isInitializing = false
+          ..view = LibraryView.settings
+          ..settings = const AppSettings(outputPath: '');
+
+    await tester.pumpWidget(GamingMemoriesApp(controller: controller));
+    await tester.pumpAndSettle();
+    await _openSettingsTab(tester, 'final-fantasy-xiv');
+
+    const field = ValueKey('final-fantasy-xiv-path-field');
+    expect(find.byKey(field), findsNothing);
+    final custom = find.byKey(const ValueKey('final-fantasy-xiv-custom-path'));
+    await tester.ensureVisible(custom);
+    await tester.tap(custom);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(field));
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(field),
+        matching: find.byType(EditableText),
+      ),
+      directory.path,
+    );
+    await tester.pump(const Duration(seconds: 1));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(store.saved?.finalFantasyXiv.useCustomPath, isTrue);
+    expect(store.saved?.finalFantasyXiv.sourcePath, directory.path);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 200));
+  });
+
+  testWidgets('forgets a default folder when custom mode is cleared', (
+    tester,
+  ) async {
+    final home = Directory.systemTemp.createTempSync('gaming-memories-home-');
+    addTearDown(() => home.deleteSync(recursive: true));
+    final resolver = SourcePathResolver(
+      userHomeDirectory: home.path,
+      allowEnvironmentHome: false,
+    );
+    final store = _MemoryConfigStore();
+    final controller =
+        LibraryController(
+            configStore: store,
+            scanner: const LibraryScanner(),
+            sources: const [],
+            sourcePaths: resolver,
+          )
+          ..isInitializing = false
+          ..view = LibraryView.settings
+          ..settings = AppSettings(
+            outputPath: '',
+            finalFantasyXiv: SourceSettings(
+              enabled: false,
+              useCustomPath: true,
+              sourcePath: resolver.finalFantasyXivScreenshots().last,
+            ),
+          );
+
+    await tester.pumpWidget(GamingMemoriesApp(controller: controller));
+    await tester.pumpAndSettle();
+    await _openSettingsTab(tester, 'final-fantasy-xiv');
+
+    final custom = find.byKey(const ValueKey('final-fantasy-xiv-custom-path'));
+    await tester.ensureVisible(custom);
+    await tester.tap(custom);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(store.saved?.finalFantasyXiv.useCustomPath, isFalse);
+    expect(store.saved?.finalFantasyXiv.sourcePath, isEmpty);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 200));
