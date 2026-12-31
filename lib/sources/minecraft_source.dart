@@ -49,10 +49,7 @@ class MinecraftSource
             );
     }
 
-    final configured = config.sourcePath.trim();
-    final paths = configured.isEmpty
-        ? sourcePaths.minecraftScreenshots()
-        : [expandUserPath(configured)];
+    final paths = _automaticPaths(config);
     return paths.isEmpty
         ? null
         : SourceFolderRequirement(
@@ -169,11 +166,11 @@ class MinecraftSource
           ? const []
           : [Directory(expandUserPath(configured))];
     }
-    final paths = configured.isEmpty
-        ? sourcePaths.minecraftScreenshots()
-        : [expandUserPath(configured)];
-    return paths.map(Directory.new).toList(growable: false);
+    return _automaticPaths(settings).map(Directory.new).toList(growable: false);
   }
+
+  List<String> _automaticPaths(SourceSettings settings) =>
+      automaticPaths(sourcePaths.minecraftScreenshots(), settings.sourcePath);
 
   static bool _isScreenshot(String path) {
     return p.extension(path).toLowerCase() == '.png';

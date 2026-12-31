@@ -26,6 +26,11 @@ void main() {
           ),
         },
       ),
+      finalFantasyXiv: SourceSettings(
+        enabled: true,
+        useCustomPath: true,
+        sourcePath: '/ffxiv',
+      ),
       guildWars2: SourceSettings(
         enabled: true,
         useCustomPath: true,
@@ -93,6 +98,9 @@ void main() {
     expect(actual.battleNet.enabled, isTrue);
     expect(actual.battleNet.game('wow_retail').useCustomPath, isTrue);
     expect(actual.battleNet.game('wow_retail').sourcePath, '/wow');
+    expect(actual.finalFantasyXiv.enabled, isTrue);
+    expect(actual.finalFantasyXiv.useCustomPath, isTrue);
+    expect(actual.finalFantasyXiv.sourcePath, '/ffxiv');
     expect(actual.guildWars2.enabled, isTrue);
     expect(actual.guildWars2.useCustomPath, isTrue);
     expect(actual.guildWars2.sourcePath, '/guild-wars-2');
@@ -132,7 +140,7 @@ void main() {
     expect(actual.folderGrants['library']?.path, '/screenshots');
     expect(actual.folderGrants['library']?.access, FolderGrantAccess.readWrite);
     final json = jsonDecode(await File(store.filePath).readAsString()) as Map;
-    expect(json['version'], 14);
+    expect(json['version'], 15);
     expect(json['diabloIV'], isNull);
     expect(json['battleNet'], isA<Map>());
     expect(File('${store.filePath}.tmp').existsSync(), isFalse);

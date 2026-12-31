@@ -38,6 +38,8 @@ enum SettingsFolderTarget {
   library,
   battleNetGameCustom,
   battleNetGameAutomatic,
+  finalFantasyXivCustom,
+  finalFantasyXivAutomatic,
   guildWars2Custom,
   hytaleCustom,
   hytaleAutomatic,
@@ -588,16 +590,9 @@ class LibraryController extends ChangeNotifier {
   List<AutomaticFolderCandidate> automaticFolderCandidates(
     SettingsFolderTarget target,
   ) {
-    final paths = switch (target) {
-      SettingsFolderTarget.steamAutomatic =>
-        sourcePaths.steamUserdataCandidates(),
-      SettingsFolderTarget.hytaleAutomatic => [
-        ?sourcePaths.hytaleScreenshots(),
-      ],
-      SettingsFolderTarget.minecraftAutomatic =>
-        sourcePaths.minecraftScreenshots(),
-      _ => const <String>[],
-    };
+    final paths = target == SettingsFolderTarget.finalFantasyXivAutomatic
+        ? _existingOrAll(_defaultFolders(target))
+        : _defaultFolders(target);
     final grantId = _folderTargetGrantId(target);
     return paths
         .map(
@@ -610,11 +605,42 @@ class LibraryController extends ChangeNotifier {
         .toList(growable: false);
   }
 
+  bool isDefaultFolder(SettingsFolderTarget target, String path) {
+    return _defaultFolders(target).any((folder) => _samePath(folder, path));
+  }
+
+  List<String> _defaultFolders(SettingsFolderTarget target) {
+    return switch (target) {
+      SettingsFolderTarget.steamAutomatic =>
+        sourcePaths.steamUserdataCandidates(),
+      SettingsFolderTarget.hytaleAutomatic => [
+        ?sourcePaths.hytaleScreenshots(),
+      ],
+      SettingsFolderTarget.minecraftAutomatic =>
+        sourcePaths.minecraftScreenshots(),
+      SettingsFolderTarget.finalFantasyXivAutomatic =>
+        sourcePaths.finalFantasyXivScreenshots(),
+      _ => const <String>[],
+    };
+  }
+
+  /// Narrows a long candidate list to the folders that are there, and offers
+  /// every candidate when none is.
+  List<String> _existingOrAll(List<String> paths) {
+    final existing = paths
+        .where((path) => Directory(path).existsSync())
+        .toList(growable: false);
+    return existing.isEmpty ? paths : existing;
+  }
+
   String _folderTargetGrantId(SettingsFolderTarget target) {
     return switch (target) {
       SettingsFolderTarget.library => FolderGrantIds.library,
       SettingsFolderTarget.battleNetGameCustom ||
       SettingsFolderTarget.battleNetGameAutomatic => FolderGrantIds.battleNet,
+      SettingsFolderTarget.finalFantasyXivCustom ||
+      SettingsFolderTarget.finalFantasyXivAutomatic =>
+        FolderGrantIds.finalFantasyXiv,
       SettingsFolderTarget.guildWars2Custom => FolderGrantIds.guildWars2,
       SettingsFolderTarget.hytaleCustom ||
       SettingsFolderTarget.hytaleAutomatic => FolderGrantIds.hytale,
@@ -1319,6 +1345,9 @@ class LibraryController extends ChangeNotifier {
     'Battle.net' => value.copyWith(
       battleNet: value.battleNet.copyWith(enabled: enabled),
     ),
+    'Final Fantasy XIV' => value.copyWith(
+      finalFantasyXiv: value.finalFantasyXiv.copyWith(enabled: enabled),
+    ),
     'Guild Wars 2' => value.copyWith(
       guildWars2: value.guildWars2.copyWith(enabled: enabled),
     ),
@@ -1344,6 +1373,7 @@ class LibraryController extends ChangeNotifier {
 
   bool _supportsSourceSettings(String sourceName) => switch (sourceName) {
     'Battle.net' ||
+    'Final Fantasy XIV' ||
     'Guild Wars 2' ||
     'Hytale' ||
     'Minecraft' ||
@@ -1522,6 +1552,48 @@ class LibraryController extends ChangeNotifier {
           expectedPath: candidate,
           pathMismatchMessage:
               'Choose the ${game.name} folder shown by Gaming Memories.',
+          selectedPath: (_) => candidate,
+        );
+      case SettingsFolderTarget.finalFantasyXivCustom:
+        return _FolderSpecification(
+          request: FolderAccessRequest(
+            id: FolderGrantIds.finalFantasyXiv,
+            title: 'Choose the Final Fantasy XIV screenshot folder',
+            access: FolderGrantAccess.readOnly,
+            initialPath:
+                _nonEmpty(initialPath) ??
+                _nonEmpty(settings.finalFantasyXiv.sourcePath),
+          ),
+          selectedPath: (settings) => settings.finalFantasyXiv.sourcePath,
+        );
+      case SettingsFolderTarget.finalFantasyXivAutomatic:
+        final candidates = automaticFolderCandidates(target);
+        if (candidates.isEmpty) {
+          return null;
+        }
+        final requested = _nonEmpty(initialPath);
+        final selected = requested == null
+            ? candidates.length == 1
+                  ? candidates.single
+                  : null
+            : candidates
+                  .where((candidate) => _samePath(candidate.path, requested))
+                  .firstOrNull;
+        if (selected == null) {
+          return null;
+        }
+        final candidate = selected.path;
+        return _FolderSpecification(
+          request: FolderAccessRequest(
+            id: FolderGrantIds.finalFantasyXiv,
+            title: 'Allow access to Final Fantasy XIV screenshots',
+            access: FolderGrantAccess.readOnly,
+            initialPath: candidate,
+            suggestedPath: candidate,
+            message: 'Click Allow Access to grant Gaming Memories access to the Final Fantasy XIV screenshots folder.',
+          ),
+          expectedPath: candidate,
+          pathMismatchMessage: 'Choose the Final Fantasy XIV screenshots folder shown by Gaming Memories.',
           selectedPath: (_) => candidate,
         );
       case SettingsFolderTarget.guildWars2Custom:
@@ -1726,6 +1798,20 @@ class LibraryController extends ChangeNotifier {
                 ),
               ),
       SettingsFolderTarget.battleNetGameAutomatic => settings,
+      SettingsFolderTarget.finalFantasyXivCustom => settings.copyWith(
+        finalFantasyXiv: settings.finalFantasyXiv.copyWith(
+          enabled: true,
+          useCustomPath: true,
+          sourcePath: path,
+        ),
+      ),
+      SettingsFolderTarget.finalFantasyXivAutomatic => settings.copyWith(
+        finalFantasyXiv: settings.finalFantasyXiv.copyWith(
+          enabled: true,
+          useCustomPath: false,
+          sourcePath: path,
+        ),
+      ),
       SettingsFolderTarget.guildWars2Custom => settings.copyWith(
         guildWars2: settings.guildWars2.copyWith(
           enabled: true,

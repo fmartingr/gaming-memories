@@ -75,10 +75,7 @@ class SteamSource
               automatic: false,
             );
     }
-    final configured = steam.userdataPath.trim();
-    final path = configured.isEmpty
-        ? sourcePaths.steamUserdata()
-        : expandUserPath(configured);
+    final path = _automaticPath(steam);
     return path == null
         ? null
         : SourceFolderRequirement(
@@ -346,8 +343,8 @@ class SteamSource
         continue;
       }
 
-      final originalName = _safeName(original);
-      final customName = _safeName(entry.value);
+      final originalName = safeAlbumName(original);
+      final customName = safeAlbumName(entry.value);
       if (originalName == customName) {
         continue;
       }
@@ -474,19 +471,24 @@ class SteamSource
           : Directory(p.join(directory.path, 'userdata'));
     }
 
-    final automatic = configured.isEmpty
-        ? sourcePaths.steamUserdata()
-        : expandUserPath(configured);
+    final automatic = _automaticPath(settings);
     return automatic == null ? null : Directory(automatic);
   }
+
+  String? _automaticPath(SteamSettings settings) => automaticPaths(
+    sourcePaths.steamUserdataCandidates(),
+    settings.userdataPath,
+  ).firstOrNull;
 
   Future<String> _gameName(String appId, SteamSettings settings) async {
     final custom = settings.customGames[appId]?.trim();
     if (custom != null && custom.isNotEmpty) {
-      return _safeName(custom);
+      return safeAlbumName(custom);
     }
     final resolved = await api.gameName(appId, settings.apiKey.trim());
-    return _safeName(resolved?.trim().isNotEmpty == true ? resolved! : appId);
+    return safeAlbumName(
+      resolved?.trim().isNotEmpty == true ? resolved! : appId,
+    );
   }
 
   Directory _destination(String outputPath, String gameName) {
@@ -501,9 +503,13 @@ class SteamSource
       await cover.writeAsBytes(bytes, flush: true);
     }
   }
+}
 
-  String _safeName(String value) {
-    final cleaned = value.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_').trim();
-    return cleaned.isEmpty ? 'Unknown Steam game' : cleaned;
-  }
+/// The folder name an album gets for [value], which Steam and the sources that
+/// share an album with it have to agree on.
+String safeAlbumName(String value) {
+  final cleaned = value.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_').trim();
+  return const {'', '.', '..'}.contains(cleaned)
+      ? 'Unknown Steam game'
+      : cleaned;
 }

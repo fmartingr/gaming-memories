@@ -55,10 +55,7 @@ class HytaleSource
             );
     }
 
-    final configured = config.sourcePath.trim();
-    final path = configured.isEmpty
-        ? sourcePaths.hytaleScreenshots()
-        : expandUserPath(configured);
+    final path = _automaticPath(config);
     return path == null
         ? null
         : SourceFolderRequirement(
@@ -162,11 +159,13 @@ class HytaleSource
     if (settings.useCustomPath) {
       return configured.isEmpty ? null : Directory(expandUserPath(configured));
     }
-    final automatic = configured.isEmpty
-        ? sourcePaths.hytaleScreenshots()
-        : expandUserPath(configured);
+    final automatic = _automaticPath(settings);
     return automatic == null ? null : Directory(automatic);
   }
+
+  String? _automaticPath(SourceSettings settings) => automaticPaths([
+    ?sourcePaths.hytaleScreenshots(),
+  ], settings.sourcePath).firstOrNull;
 
   Future<void> _writeCoverIfEnabled(
     SourceSettings settings,

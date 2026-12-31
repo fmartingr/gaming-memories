@@ -48,6 +48,7 @@ platform and game, or open a capture for a closer look without leaving the app.
 | Source | Collected from | Extra setup |
 | --- | --- | --- |
 | **Battle.net** | Game screenshot folders, with a separate album for each version | Select game folders on Linux |
+| **Final Fantasy XIV** | In-game screenshot folder, including Steam Proton and XIVLauncher | None |
 | **Guild Wars 2** | Game screenshot folder | None |
 | **Hytale** | `Pictures/Hytale Screenshots` | None |
 | **Minecraft** | Launcher screenshot folders, including supported Linux Flatpak layouts | None |

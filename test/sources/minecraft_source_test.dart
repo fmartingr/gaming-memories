@@ -101,6 +101,40 @@ void main() {
     );
   });
 
+  test('ignores a leftover custom folder in automatic mode', () async {
+    final custom = Directory(p.join(source.path, 'custom'))..createSync();
+    final automatic = Directory(p.join(source.path, 'automatic'))..createSync();
+    await File(p.join(custom.path, 'custom.png')).writeAsString('custom');
+    final minecraft = MinecraftSource(
+      sourcePaths: _TestMinecraftPaths([automatic.path]),
+    );
+    final value = settings(useCustomPath: false, sourcePath: custom.path);
+
+    final result = await minecraft.collect(value);
+
+    expect(minecraft.folderRequirement(value)!.path, automatic.path);
+    expect(result.imported, 0);
+  });
+
+  test('narrows automatic mode to a selected candidate', () async {
+    final first = Directory(p.join(source.path, 'first'))..createSync();
+    final second = Directory(p.join(source.path, 'second'))..createSync();
+    await File(p.join(first.path, 'first.png')).writeAsString('first');
+    await File(p.join(second.path, 'second.png')).writeAsString('second');
+
+    final result =
+        await MinecraftSource(
+          sourcePaths: _TestMinecraftPaths([first.path, second.path]),
+        ).collect(
+          settings(
+            useCustomPath: false,
+            sourcePath: '${second.path}${p.separator}',
+          ),
+        );
+
+    expect(result.imported, 1);
+  });
+
   test('does not inspect folders while disabled', () async {
     final result = await const MinecraftSource().collect(
       settings(enabled: false, sourcePath: p.join(source.path, 'missing')),

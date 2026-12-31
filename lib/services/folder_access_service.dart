@@ -9,6 +9,7 @@ import '../models/app_settings.dart';
 abstract final class FolderGrantIds {
   static const library = 'library';
   static const battleNet = 'source.battleNet';
+  static const finalFantasyXiv = 'source.finalFantasyXiv';
   static const guildWars2 = 'source.guildWars2';
   static const hytale = 'source.hytale';
   static const minecraft = 'source.minecraft';

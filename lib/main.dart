@@ -20,6 +20,7 @@ import 'services/source_paths.dart';
 import 'services/steam_client.dart';
 import 'services/timeline_cache.dart';
 import 'sources/battle_net_source.dart';
+import 'sources/final_fantasy_xiv_source.dart';
 import 'sources/guild_wars_2_source.dart';
 import 'sources/hytale_source.dart';
 import 'sources/minecraft_source.dart';
@@ -98,6 +99,7 @@ Future<void> main() async {
           allowEnvironmentHome: sourcePaths.allowEnvironmentHome,
         ),
       ),
+      FinalFantasyXivSource(sourcePaths: sourcePaths),
       const GuildWars2Source(),
       HytaleSource(sourcePaths: sourcePaths),
       MinecraftSource(sourcePaths: sourcePaths),

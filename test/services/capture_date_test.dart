@@ -42,6 +42,21 @@ void main() {
       );
     });
 
+    test('Final Fantasy XIV: day first', () {
+      expect(
+        capturedAtFromName('ffxiv_29122026_110356_852.png'),
+        DateTime(2026, 12, 29, 11, 3, 56),
+      );
+    });
+
+    test('Final Fantasy XIV: the time is not read as a date', () {
+      expect(
+        capturedAtFromName('ffxiv_29122026_110624_583.png'),
+        DateTime(2026, 12, 29, 11, 6, 24),
+      );
+      expect(capturedAtFromName('ffxiv_12292026_110624_583.png'), isNull);
+    });
+
     test('dots for the time', () {
       expect(
         capturedAtFromName('2020-11-12_23.48.21.png'),
